@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Palette from Photo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: #212529;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #6b7280;
+        }
+
+        .upload-area {
+            border: 3px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            background: white;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+            cursor: pointer;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #374151;
+        }
+
+        .upload-subtext {
+            color: #6b7280;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: #1d4ed8;
+        }
+
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .image-preview {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-img {
+            width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .palette-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #374151;
+        }
+
+        .color-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            background: #f9fafb;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .color-item:hover {
+            background: #f3f4f6;
+            transform: translateY(-1px);
+        }
+
+        .color-swatch {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+
+        .color-info {
+            flex: 1;
+        }
+
+        .color-hex {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-family: 'Monaco', 'Consolas', monospace;
+        }
+
+        .color-values {
+            font-size: 0.875rem;
+            color: #6b7280;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .export-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #10b981;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-area {
+                padding: 2rem;
+            }
+
+            .export-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .color-values {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .toast {
+                right: 1rem;
+                left: 1rem;
+                bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 Color Palette from Photo</h1>
+            <p class="subtitle">Upload an image to extract its dominant colors</p>
+        </header>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📸</div>
+            <div class="upload-text">Drop your image here or click to browse</div>
+            <div class="upload-subtext">Supports JPG, PNG, GIF, WebP</div>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div id="content" class="content hidden">
+            <div class="image-preview">
+                <h2 class="section-title">Original Image</h2>
+                <img id="previewImg" class="preview-img" alt="Preview">
+            </div>
+
+            <div class="palette-section">
+                <h2 class="section-title">Color Palette</h2>
+                <div id="loadingIndicator" class="loading">
+                    <div class="spinner"></div>
+                    <div>Extracting colors...</div>
+                </div>
+                <div id="colorGrid" class="color-grid hidden"></div>
+            </div>
+        </div>
+
+        <div id="exportControls" class="export-controls hidden">
+            <button class="btn" id="exportCssBtn">
+                💾 Export as CSS Variables
+            </button>
+            <button class="btn btn-secondary" id="exportJsonBtn">
+                📄 Export as JSON
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        class ColorExtractor {
+            constructor() {
+                this.canvas = document.createElement('canvas');
+                this.ctx = this.canvas.getContext('2d');
+            }
+
+            async extractColors(imageElement, numColors = 6) {
+                // Set canvas size for faster processing
+                const maxSize = 200;
+                const scale = Math.min(maxSize / imageElement.width, maxSize / imageElement.height);
+                this.canvas.width = imageElement.width * scale;
+                this.canvas.height = imageElement.height * scale;
+
+                // Draw scaled image
+                this.ctx.drawImage(imageElement, 0, 0, this.canvas.width, this.canvas.height);
+
+                // Get pixel data
+                const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+                const pixels = this.getPixels(imageData);
+
+                // Apply k-means clustering
+                const colors = this.kMeans(pixels, numColors);
+
+                return colors.map(color => this.formatColor(color));
+            }
+
+            getPixels(imageData) {
+                const pixels = [];
+                const data = imageData.data;
+
+                // Sample every 4th pixel for performance
+                for (let i = 0; i < data.length; i += 16) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const alpha = data[i + 3];
+
+                    // Skip transparent pixels
+                    if (alpha > 128) {
+                        pixels.push([r, g, b]);
+                    }
+                }
+
+                return pixels;
+            }
+
+            kMeans(pixels, k) {
+                if (pixels.length === 0) return [];
+
+                // Initialize centroids randomly
+                let centroids = [];
+                for (let i = 0; i < k; i++) {
+                    const randomPixel = pixels[Math.floor(Math.random() * pixels.length)];
+                    centroids.push([...randomPixel]);
+                }
+
+                let iterations = 0;
+                const maxIterations = 20;
+
+                while (iterations < maxIterations) {
+                    // Assign pixels to closest centroid
+                    const clusters = Array(k).fill(null).map(() => []);
+
+                    for (const pixel of pixels) {
+                        let minDistance = Infinity;
+                        let closestCentroid = 0;
+
+                        for (let i = 0; i < centroids.length; i++) {
+                            const distance = this.euclideanDistance(pixel, centroids[i]);
+                            if (distance < minDistance) {
+                                minDistance = distance;
+                                closestCentroid = i;
+                            }
+                        }
+
+                        clusters[closestCentroid].push(pixel);
+                    }
+
+                    // Update centroids
+                    let converged = true;
+                    for (let i = 0; i < centroids.length; i++) {
+                        if (clusters[i].length > 0) {
+                            const newCentroid = this.calculateCentroid(clusters[i]);
+                            if (this.euclideanDistance(centroids[i], newCentroid) > 1) {
+                                converged = false;
+                            }
+                            centroids[i] = newCentroid;
+                        }
+                    }
+
+                    if (converged) break;
+                    iterations++;
+                }
+
+                // Sort by cluster size (most dominant first)
+                const sortedCentroids = centroids
+                    .map((centroid, index) => ({
+                        color: centroid,
+                        count: clusters[index].length
+                    }))
+                    .filter(item => item.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .map(item => item.color);
+
+                return sortedCentroids;
+            }
+
+            euclideanDistance(color1, color2) {
+                return Math.sqrt(
+                    Math.pow(color1[0] - color2[0], 2) +
+                    Math.pow(color1[1] - color2[1], 2) +
+                    Math.pow(color1[2] - color2[2], 2)
+                );
+            }
+
+            calculateCentroid(pixels) {
+                const sum = pixels.reduce((acc, pixel) => [
+                    acc[0] + pixel[0],
+                    acc[1] + pixel[1],
+                    acc[2] + pixel[2]
+                ], [0, 0, 0]);
+
+                return [
+                    Math.round(sum[0] / pixels.length),
+                    Math.round(sum[1] / pixels.length),
+                    Math.round(sum[2] / pixels.length)
+                ];
+            }
+
+            formatColor([r, g, b]) {
+                const hex = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+                const hsl = this.rgbToHsl(r, g, b);
+
+                return {
+                    hex: hex.toUpperCase(),
+                    rgb: { r, g, b },
+                    hsl: {
+                        h: Math.round(hsl.h),
+                        s: Math.round(hsl.s),
+                        l: Math.round(hsl.l)
+                    }
+                };
+            }
+
+            rgbToHsl(r, g, b) {
+                r /= 255;
+                g /= 255;
+                b /= 255;
+
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                let h, s, l = (max + min) / 2;
+
+                if (max === min) {
+                    h = s = 0;
+                } else {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+
+                    switch (max) {
+                        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                        case g: h = (b - r) / d + 2; break;
+                        case b: h = (r - g) / d + 4; break;
+                    }
+                    h /= 6;
+                }
+
+                return {
+                    h: h * 360,
+                    s: s * 100,
+                    l: l * 100
+                };
+            }
+        }
+
+        class ColorPaletteApp {
+            constructor() {
+                this.colorExtractor = new ColorExtractor();
+                this.currentColors = [];
+                this.initializeEventListeners();
+            }
+
+            initializeEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+                const exportCssBtn = document.getElementById('exportCssBtn');
+                const exportJsonBtn = document.getElementById('exportJsonBtn');
+
+                // File upload
+                uploadArea.addEventListener('click', () => fileInput.click());
+                fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+
+                // Drag and drop
+                uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+                uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+
+                // Export buttons
+                exportCssBtn.addEventListener('click', this.exportCSS.bind(this));
+                exportJsonBtn.addEventListener('click', this.exportJSON.bind(this));
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                document.getElementById('uploadArea').classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.preventDefault();
+                document.getElementById('uploadArea').classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                document.getElementById('uploadArea').classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0 && files[0].type.startsWith('image/')) {
+                    this.processImage(files[0]);
+                }
+            }
+
+            handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    this.processImage(file);
+                }
+            }
+
+            async processImage(file) {
+                const img = new Image();
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    img.onload = async () => {
+                        // Show preview
+                        document.getElementById('previewImg').src = e.target.result;
+                        document.getElementById('content').classList.remove('hidden');
+                        document.getElementById('loadingIndicator').classList.remove('hidden');
+                        document.getElementById('colorGrid').classList.add('hidden');
+                        document.getElementById('exportControls').classList.add('hidden');
+
+                        // Extract colors
+                        try {
+                            const colors = await this.colorExtractor.extractColors(img);
+                            this.currentColors = colors;
+                            this.displayColors(colors);
+                        } catch (error) {
+                            console.error('Error extracting colors:', error);
+                            this.showToast('Error extracting colors from image');
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+
+                reader.readAsDataURL(file);
+            }
+
+            displayColors(colors) {
+                const colorGrid = document.getElementById('colorGrid');
+                const loadingIndicator = document.getElementById('loadingIndicator');
+                const exportControls = document.getElementById('exportControls');
+
+                colorGrid.innerHTML = '';
+
+                colors.forEach((color, index) => {
+                    const colorItem = document.createElement('div');
+                    colorItem.className = 'color-item';
+                    colorItem.addEventListener('click', () => this.copyToClipboard(color.hex));
+
+                    colorItem.innerHTML = `
+                        <div class="color-swatch" style="background-color: ${color.hex}"></div>
+                        <div class="color-info">
+                            <div class="color-hex">${color.hex}</div>
+                            <div class="color-values">
+                                <span>RGB(${color.rgb.r}, ${color.rgb.g}, ${color.rgb.b})</span>
+                                <span>HSL(${color.hsl.h}°, ${color.hsl.s}%, ${color.hsl.l}%)</span>
+                            </div>
+                        </div>
+                    `;
+
+                    colorGrid.appendChild(colorItem);
+                });
+
+                loadingIndicator.classList.add('hidden');
+                colorGrid.classList.remove('hidden');
+                exportControls.classList.remove('hidden');
+            }
+
+            async copyToClipboard(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.showToast(`Copied ${text} to clipboard!`);
+                } catch (error) {
+                    console.error('Failed to copy:', error);
+                    this.showToast('Failed to copy to clipboard');
+                }
+            }
+
+            showToast(message) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            exportCSS() {
+                if (this.currentColors.length === 0) return;
+
+                let cssContent = ':root {\n';
+                this.currentColors.forEach((color, index) => {
+                    cssContent += `  --color-${index + 1}: ${color.hex};\n`;
+                });
+                cssContent += '}';
+
+                this.downloadFile('palette.css', cssContent, 'text/css');
+                this.showToast('CSS variables exported!');
+            }
+
+            exportJSON() {
+                if (this.currentColors.length === 0) return;
+
+                const jsonData = {
+                    palette: this.currentColors.map((color, index) => ({
+                        name: `color-${index + 1}`,
+                        hex: color.hex,
+                        rgb: color.rgb,
+                        hsl: color.hsl
+                    })),
+                    extractedAt: new Date().toISOString()
+                };
+
+                this.downloadFile('palette.json', JSON.stringify(jsonData, null, 2), 'application/json');
+                this.showToast('JSON data exported!');
+            }
+
+            downloadFile(filename, content, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            new ColorPaletteApp();
+        });
+    </script>
+</body>
+</html>
